@@ -1,0 +1,20 @@
+#| Self-test: run the location contract kit against Qwiratry's bundled File
+#| backend, which serves as the reference implementation.
+use Test;
+use lib 'lib';
+
+use Qwiratry::Test::Location;
+
+my $tmp = $*TMPDIR.add("qwiratry-test-{$*PID}.txt").absolute;
+my $missing = $*TMPDIR.add("qwiratry-missing-{$*PID}").absolute;
+LEAVE { .IO.unlink with $tmp; }
+
+conforms-to-location-contract(
+    backend            => 'File',
+    scheme             => 'file',
+    sample-location    => "file://$tmp",
+    roundtrip-location => $tmp,
+    missing-location   => $missing,
+);
+
+done-testing;

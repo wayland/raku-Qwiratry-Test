@@ -1,0 +1,23 @@
+{
+  "name": "Qwiratry::Test",
+  "auth": "zef:wayland",
+  "version": "0.0.1",
+  "api": "0",
+  "authors": [ "Tim Nelson" ],
+  "description": "Reusable conformance ('contract') test kit for Qwiratry Format and Location plugins.",
+  "raku": "6.e",
+  "tags": [ "qwiratry", "test", "conformance", "contract", "format", "location" ],
+  "source-url": "https://github.com/wayland/raku-Qwiratry-Test",
+  "depends": {
+    "runtime": {
+      "requires": [ "Qwiratry" ]
+    }
+  },
+  "build-depends": [],
+  "test-depends": [],
+  "provides": {
+    "Qwiratry::Test::Format": "lib/Qwiratry/Test/Format.rakumod",
+    "Qwiratry::Test::Location": "lib/Qwiratry/Test/Location.rakumod"
+  },
+  "resources": []
+}

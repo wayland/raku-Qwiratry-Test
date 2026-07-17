@@ -1,0 +1,16 @@
+#| Self-test: run the format contract kit against Qwiratry's bundled JSONdemo
+#| format, which serves as the reference implementation.
+use Test;
+use lib 'lib';
+
+use Qwiratry::Test::Format;
+
+conforms-to-format-contract(
+    format        => 'JSONdemo',
+    parse-samples => [ '{"b":2,"a":1}', '[1,2,3]', '42', '"hello"' ],
+    render-values => [ { :a(1), :b(2) }, [1, 2, 3], 42, "hello" ],
+    invalid-samples => [ '{bad', 'nope', '' ],
+    :lossless,
+);
+
+done-testing;

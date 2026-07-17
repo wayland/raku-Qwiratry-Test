@@ -1,0 +1,7 @@
+use Test;
+use lib 'lib';
+
+plan 2;
+
+use-ok 'Qwiratry::Test::Format';
+use-ok 'Qwiratry::Test::Location';
