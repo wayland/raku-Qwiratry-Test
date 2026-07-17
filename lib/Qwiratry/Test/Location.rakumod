@@ -75,11 +75,10 @@ sub conforms-to-location-contract(
     Str  :$desc = "Qwiratry::Location '$backend' contract",
     --> Bool
 ) is export {
-    if $needs-network && !%*ENV<QWIRATRY_TEST_NETWORK> {
-        skip "$desc (needs network; set QWIRATRY_TEST_NETWORK to run)";
-        return True;
-    }
-
+    # Discovery/factory/scheme checks are offline; only the round-trip and
+    # missing-location checks actually touch the backend, so gate just those
+    # behind the network opt-in.
+    my $live-ok = !$needs-network || ?%*ENV<QWIRATRY_TEST_NETWORK>;
     my $probe = $sample-location // $roundtrip-location // $missing-location;
 
     subtest $desc => {
@@ -126,7 +125,10 @@ sub conforms-to-location-contract(
             }
         }
 
-        if $writable && $readable && $roundtrip-location.defined {
+        if $writable && $readable && $roundtrip-location.defined && !$live-ok {
+            skip 'round-trip needs network (set QWIRATRY_TEST_NETWORK to run)';
+        }
+        elsif $writable && $readable && $roundtrip-location.defined {
             subtest 'round-trip: write then read returns the same content' => {
                 my $sink = Qwiratry::Location.make(:type<Destination>, :location($roundtrip-location));
                 my $source = Qwiratry::Location.make(:type<Source>, :location($roundtrip-location));
@@ -146,7 +148,10 @@ sub conforms-to-location-contract(
             }
         }
 
-        if $readable && $missing-location.defined {
+        if $readable && $missing-location.defined && !$live-ok {
+            skip 'missing-location check needs network (set QWIRATRY_TEST_NETWORK to run)';
+        }
+        elsif $readable && $missing-location.defined {
             subtest 'errors: reading a missing location throws LocationError' => {
                 my $source = Qwiratry::Location.make(:type<Source>, :location($missing-location));
                 throws-like { $source.read($missing-location) },
