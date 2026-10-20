@@ -88,9 +88,9 @@ sub conforms-to-location-contract(
                     "'$backend' is discoverable as a Source backend";
                 if $probe.defined {
                     my $impl = Qwiratry::Location.make(:type<Source>, :location($probe));
-                    isa-ok $impl, Qwiratry::Location::Base::Source,
-                        "Source impl inherits Qwiratry::Location::Base::Source";
-                    can-ok $impl, 'read', 'Source impl provides a read method';
+                    isa-ok $impl, Qwiratry::Location::Base::SourceWalkable,
+                        "Source impl inherits Qwiratry::Location::Base::SourceWalkable";
+                    can-ok $impl, 'read-walkable', 'Source impl provides read-walkable';
                 }
                 else {
                     skip 'no :sample-location/:roundtrip-location/:missing-location given', 2;
@@ -104,9 +104,9 @@ sub conforms-to-location-contract(
                     "'$backend' is discoverable as a Destination backend";
                 if $probe.defined {
                     my $impl = Qwiratry::Location.make(:type<Destination>, :location($probe));
-                    isa-ok $impl, Qwiratry::Location::Base::Destination,
-                        "Destination impl inherits Qwiratry::Location::Base::Destination";
-                    can-ok $impl, 'write', 'Destination impl provides a write method';
+                    isa-ok $impl, Qwiratry::Location::Base::DestinationWalkable,
+                        "Destination impl inherits Qwiratry::Location::Base::DestinationWalkable";
+                    can-ok $impl, 'write-walkable', 'Destination impl provides write-walkable';
                 }
                 else {
                     skip 'no :sample-location/:roundtrip-location/:missing-location given', 2;
@@ -133,11 +133,21 @@ sub conforms-to-location-contract(
                 my $sink = Qwiratry::Location.make(:type<Destination>, :location($roundtrip-location));
                 my $source = Qwiratry::Location.make(:type<Source>, :location($roundtrip-location));
 
-                my $returned = $sink.write($roundtrip-location, $roundtrip-content);
+                # ensure-present (update+:ensure) creates if absent.
+                my $returned = $sink.write-walkable(
+                    Qwiratry::Location::Base::DestinationMode::update, $roundtrip-location, $roundtrip-content, :ensure);
                 is $returned, $roundtrip-content,
-                    'write returns the original content for pass-through';
-                is $source.read($roundtrip-location), $roundtrip-content,
-                    'read returns the previously written content';
+                    'write-walkable(update, :ensure) returns the original content for pass-through';
+                is $source.read-walkable($roundtrip-location), $roundtrip-content,
+                    'read-walkable returns the previously written content';
+
+                # overwrite requires the identity to exist after ensure-present.
+                my $overwritten = $sink.write-walkable(
+                    Qwiratry::Location::Base::DestinationMode::overwrite, $roundtrip-location, $roundtrip-content ~ '-ow');
+                is $overwritten, $roundtrip-content ~ '-ow',
+                    'write-walkable(overwrite) replaces existing contents';
+                is $source.read-walkable($roundtrip-location), $roundtrip-content ~ '-ow',
+                    'read-walkable sees overwritten contents';
 
                 if $pipeline {
                     my $payload = $roundtrip-content ~ '-via-pipeline';
@@ -154,10 +164,11 @@ sub conforms-to-location-contract(
         elsif $readable && $missing-location.defined {
             subtest 'errors: reading a missing location throws LocationError' => {
                 my $source = Qwiratry::Location.make(:type<Source>, :location($missing-location));
-                throws-like { $source.read($missing-location) },
+                throws-like { $source.read-walkable($missing-location) },
                     X::Qwiratry::IO::LocationError,
                     'missing location is reported as X::Qwiratry::IO::LocationError';
             }
         }
     }
+    True
 }

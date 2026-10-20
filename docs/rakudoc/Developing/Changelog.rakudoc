@@ -10,6 +10,17 @@ This changelog follows the shape of Keep a Changelog, adapted to Rakudoc.
 Versions use the C<META6.json> version number and release tags use the
 C<release-x.y.z> convention.
 
+=head1 Unreleased
+
+=head2 Changed
+
+=item C<Qwiratry::Test::Format> pipeline checks use the C<↱> / C<↴> slang
+operators again. C<RenderPull> results are still joined to C<Str> for
+comparison with C<render-walkable>.
+
+=item Location contract checks unified C<write-walkable(DestinationMode $mode, …, :$ensure)>
+and round-trips via overwrite slang after an update+:ensure create.
+
 =head1 0.0.1 - 2026-07-21
 
 =head2 Added

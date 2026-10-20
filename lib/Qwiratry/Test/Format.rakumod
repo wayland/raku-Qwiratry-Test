@@ -8,9 +8,9 @@ A format plugin provides C<Qwiratry::Format::<NAME>::Parse> and/or
 C<Qwiratry::Format::<NAME>::Render> classes that inherit the contracts in
 L<Qwiratry::Format::Base>. This module asserts, from the outside, that such a
 plugin satisfies the shared contract: it is discoverable through the factory,
-its operation classes inherit the correct base, C<parse>/C<render> behave, the
-format round-trips when it claims to be lossless, and it works through the
-C<↱> / C<↴> pipeline operators.
+its operation classes inherit the correct base, C<parse-walkable>/C<render-walkable>
+behave, the format round-trips when it claims to be lossless, and it works through
+the C<↱> / C<↴> pipeline operators.
 
 =head1 Synopsis
 
@@ -33,7 +33,8 @@ supply only the samples/flags that apply to the format under test.
 
 =head1 Requires
 
-C<RAKUDO_RAKUAST=1> (inherited from Qwiratry's slang).
+C<RAKUDO_RAKUAST=1> (inherited from Qwiratry's slang). Pipeline checks exercise
+the C<↱> / C<↴> operators.
 
 =end pod
 
@@ -64,7 +65,6 @@ sub conforms-to-format-contract(
     Bool :$lossless = False,
     Bool :$pipeline = True,
     Str  :$desc = "Qwiratry::Format '$format' contract",
-    --> Bool
 ) is export {
     subtest $desc => {
         if $parse {
@@ -72,9 +72,9 @@ sub conforms-to-format-contract(
                 ok $format.lc (elem) Qwiratry::Format.formats(:type<Parse>)».lc,
                     "'$format' is discoverable as a Parse format";
                 my $impl = Qwiratry::Format.make(:type<Parse>, :format($format));
-                isa-ok $impl, Qwiratry::Format::Base::Parse,
-                    "Parse impl inherits Qwiratry::Format::Base::Parse";
-                can-ok $impl, 'parse', 'Parse impl provides a parse method';
+                isa-ok $impl, Qwiratry::Format::Base::ParseWalkable,
+                    "Parse impl inherits Qwiratry::Format::Base::ParseWalkable";
+                can-ok $impl, 'parse-walkable', 'Parse impl provides parse-walkable';
             }
         }
 
@@ -83,9 +83,9 @@ sub conforms-to-format-contract(
                 ok $format.lc (elem) Qwiratry::Format.formats(:type<Render>)».lc,
                     "'$format' is discoverable as a Render format";
                 my $impl = Qwiratry::Format.make(:type<Render>, :format($format));
-                isa-ok $impl, Qwiratry::Format::Base::Render,
-                    "Render impl inherits Qwiratry::Format::Base::Render";
-                can-ok $impl, 'render', 'Render impl provides a render method';
+                isa-ok $impl, Qwiratry::Format::Base::RenderWalkable,
+                    "Render impl inherits Qwiratry::Format::Base::RenderWalkable";
+                can-ok $impl, 'render-walkable', 'Render impl provides render-walkable';
             }
         }
 
@@ -94,7 +94,7 @@ sub conforms-to-format-contract(
                 my $impl = Qwiratry::Format.make(:type<Parse>, :format($format));
                 for @parse-samples -> $sample {
                     my $data;
-                    lives-ok { $data = $impl.parse($sample) },
+                    lives-ok { $data = $impl.parse-walkable($sample) },
                         "parses sample: {$sample.raku}";
                     ok $data.defined, "parsed data is defined: {$sample.raku}";
                 }
@@ -106,7 +106,7 @@ sub conforms-to-format-contract(
                 my $impl = Qwiratry::Format.make(:type<Render>, :format($format));
                 for @render-values -> $value {
                     my $text;
-                    lives-ok { $text = $impl.render($value) },
+                    lives-ok { $text = $impl.render-walkable($value) },
                         "renders value: {$value.raku}";
                     isa-ok $text, Str, "render returns Str for {$value.raku}";
                 }
@@ -118,8 +118,8 @@ sub conforms-to-format-contract(
                 my $parser = Qwiratry::Format.make(:type<Parse>, :format($format));
                 my $renderer = Qwiratry::Format.make(:type<Render>, :format($format));
                 for @parse-samples -> $sample {
-                    my $once = $parser.parse($sample);
-                    my $twice = $parser.parse($renderer.render($once));
+                    my $once = $parser.parse-walkable($sample);
+                    my $twice = $parser.parse-walkable($renderer.render-walkable($once));
                     is-deeply $twice, $once,
                         "round-trips without loss: {$sample.raku}";
                 }
@@ -130,7 +130,7 @@ sub conforms-to-format-contract(
             subtest 'pipeline: ↱ parse operator matches direct parse' => {
                 my $parser = Qwiratry::Format.make(:type<Parse>, :format($format));
                 for @parse-samples -> $sample {
-                    is-deeply ($sample ↱ $format), $parser.parse($sample),
+                    is-deeply ($sample ↱ $format), $parser.parse-walkable($sample),
                         "↱ matches parse for {$sample.raku}";
                 }
             }
@@ -140,7 +140,16 @@ sub conforms-to-format-contract(
             subtest 'pipeline: ↴ render operator matches direct render' => {
                 my $renderer = Qwiratry::Format.make(:type<Render>, :format($format));
                 for @render-values -> $value {
-                    is ($value ↴ $format), $renderer.render($value),
+                    my $via-op = $value ↴ $format;
+                    # RenderPull formats return an Iterator of text chunks.
+                    if $via-op ~~ Iterator {
+                        my $joined = '';
+                        until (my $chunk := $via-op.pull-one) =:= IterationEnd {
+                            $joined ~= $chunk.Str;
+                        }
+                        $via-op = $joined;
+                    }
+                    is $via-op, $renderer.render-walkable($value),
                         "↴ matches render for {$value.raku}";
                 }
             }
@@ -150,7 +159,7 @@ sub conforms-to-format-contract(
             subtest 'parse: invalid input is rejected' => {
                 my $parser = Qwiratry::Format.make(:type<Parse>, :format($format));
                 for @invalid-samples -> $sample {
-                    dies-ok { $parser.parse($sample) },
+                    dies-ok { $parser.parse-walkable($sample) },
                         "rejects invalid input: {$sample.raku}";
                 }
             }

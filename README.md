@@ -52,8 +52,8 @@ done-testing;
 
 - the format is discoverable through `Qwiratry::Format.formats`;
 - the factory autoloads `::Parse` / `::Render` classes that inherit
-  `Qwiratry::Format::Base::Parse` / `::Render`;
-- `parse` yields defined data and `render` yields `Str`;
+  `Qwiratry::Format::Base::ParseWalkable` / `::RenderWalkable`;
+- `parse-walkable` yields defined data and `render-walkable` yields `Str`;
 - the lossless round-trip law `parse ∘ render ∘ parse == parse` (when `:lossless`);
 - the `↱` (parse) and `↴` (render) pipeline operators agree with direct calls;
 - invalid input is rejected (when `:invalid-samples` are supplied).
@@ -83,9 +83,9 @@ done-testing;
 
 - the backend is discoverable through `Qwiratry::Location.backends`;
 - the factory autoloads `::Source` / `::Destination` classes that inherit
-  `Qwiratry::Location::Base::Source` / `::Destination`;
+  `Qwiratry::Location::Base::SourceWalkable` / `::DestinationWalkable`;
 - the URI scheme resolves to the backend (when `:scheme` is supplied);
-- write-then-read round-trips, directly and through the `⮷` / `⮳` operators
+- write-walkable (update+:ensure / overwrite) round-trips, directly and through the `⮷` / `⮳` operators
   (when both `:writable` and `:readable` and a `:roundtrip-location` are given);
 - a missing location raises `X::Qwiratry::IO::LocationError`
   (when `:missing-location` is supplied).
