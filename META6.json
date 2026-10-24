@@ -1,7 +1,7 @@
 {
   "name": "Qwiratry::Test",
   "auth": "zef:wayland",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "api": "0",
   "authors": [ "Tim Nelson" ],
   "description": "Reusable conformance ('contract') test kit for Qwiratry Format and Location plugins.",

@@ -12,6 +12,8 @@ C<release-x.y.z> convention.
 
 =head1 Unreleased
 
+=head1 0.0.2 - 2026-10-24
+
 =head2 Changed
 
 =item C<Qwiratry::Test::Format> pipeline checks use the C<↱> / C<↴> slang
